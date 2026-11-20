@@ -23,9 +23,10 @@ process.once("SIGINT", () => {
   process.exit(0);
 });
 server.on("close", api.close);
-server.listen(Number(process.env.PORT || 4173), "127.0.0.1", () => {
-  const url = "http://127.0.0.1:" + server.address().port;
+server.listen(Number(process.env.PORT || 4173), "0.0.0.0", () => {
+  const url = "http://localhost:" + server.address().port;
   console.log("Dayzero is ready at " + url);
+
   if (process.argv.includes("--open") && process.platform === "darwin")
     spawn("open", [url]);
 });
