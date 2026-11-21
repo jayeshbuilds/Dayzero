@@ -333,7 +333,7 @@ export function AccountControl({
                 <p className="muted">
                   {loginOnly
                     ? "Use the email and password of the account that created this phone link."
-                    : "Your study workspace is saved on this Mac."}
+                    : "Use your email and password to open your personal workspace."}
                 </p>
                 <label>
                   Email
@@ -382,7 +382,7 @@ export function AccountControl({
                 {account
                   ? "Sign out"
                   : register
-                    ? "Create local account"
+                    ? "Create my account"
                     : "Sign in"}
               </button>
             </div>

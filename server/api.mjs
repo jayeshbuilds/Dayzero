@@ -7,6 +7,7 @@ import { openPlanner, InputError } from "./database.mjs";
 export function createApi(
   file = process.env.DAYZERO_DB || resolve("data/dayzero.sqlite"),
 ) {
+  const hosted=process.env.DAYZERO_PUBLIC==="1" || process.env.RENDER==="true";
   mkdirSync(dirname(file), { recursive: true });
   const guest = openPlanner(file),
     accounts = openAccounts(file);
@@ -33,7 +34,7 @@ export function createApi(
     }
     try {
       const hostname = new URL("http://" + req.headers.host).hostname;
-      if (!remote && !["127.0.0.1", "localhost", "[::1]"].includes(hostname))
+      if (!hosted && !remote && !["127.0.0.1", "localhost", "[::1]"].includes(hostname))
         throw new InputError("Open Dayzero on localhost.", 403);
       if (
         req.headers.origin &&
@@ -43,6 +44,10 @@ export function createApi(
       )
         throw new InputError("Invalid request origin.", 403);
       const account = accounts.current(req);
+      if(hosted){
+        if(path.startsWith("/api/phone"))throw new InputError("Use this website on both devices.",404);
+        if(!account&&!["/api/login","/api/register"].includes(path))throw new InputError("Sign in or create your Dayzero account.",401);
+      }
       if (remote) {
         if (path.startsWith("/api/phone") || path === "/api/register")
           throw new InputError("Manage phone links on your Mac.", 403);
@@ -63,7 +68,7 @@ export function createApi(
             ? query.get("version")
             : null;
         const snapshot = withPlanner(account, (p) => p.snapshot(version));
-        return send(200, { ...snapshot, account, remote: !!remote });
+        return send(200, { ...snapshot, account, hosted, remote: !!remote });
       }
       if (
         req.method !== "POST" ||
@@ -114,7 +119,7 @@ export function createApi(
         throw new InputError("Email or password is incorrect.", 401);
       if (!remote && path === "/api/logout" && account) phone.stopFor(account);
       if (["/api/login", "/api/register", "/api/logout"].includes(path)) {
-        await accounts.action(path.slice(5), req, res, body, !!remote);
+        await accounts.action(path.slice(5), req, res, body, hosted || !!remote);
         return send(200, { ok: true });
       }
       if ((body.accountId ?? null) !== (account?.id ?? null))
@@ -124,7 +129,7 @@ export function createApi(
           path === "/api/bootstrap" ? p.bootstrap(body) : p.mutate(body),
         ),
         account,
-        remote: !!remote,
+        hosted, remote: !!remote,
       });
     } catch (error) {
       if (!error.status) console.error(error);

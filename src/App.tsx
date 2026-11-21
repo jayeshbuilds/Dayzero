@@ -251,7 +251,7 @@ function Shell() {
         <img src="/dayzero.svg" alt="" width="44" />
         <h1>Dayzero</h1>
         <p>{error || "Opening your study desk…"}</p>
-        {needsLogin && <AccountControl account={null} loginOnly />}
+        {needsLogin && <AccountControl account={null} loginOnly={error==="Sign in to the linked Mac account."} />}
         {error && !needsLogin && (
           <button className="btn primary" onClick={() => void refresh()}>
             Retry connection

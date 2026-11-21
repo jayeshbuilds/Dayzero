@@ -54,7 +54,7 @@ export function SettingsPage({ desk, change }: { desk: Desk; change: Change }) {
   return (
     <>
       <PageTitle eyebrow="Preferences" title="Workspace settings" />
-      <PhoneSync desk={desk} />
+      {desk.hosted?<section className="panel"><h2>Device sync</h2><p>Open this website on your phone or laptop and sign in with the same account.</p></section>:<PhoneSync desk={desk} />}
       <section className="panel">
         <div className="panel-heading">
           <div>

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: dayzero
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    disk:
+      name: study-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: DAYZERO_PUBLIC
+        value: "1"
+      - key: DAYZERO_DB
+        value: /var/data/dayzero.sqlite
