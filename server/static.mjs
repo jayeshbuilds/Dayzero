@@ -3,6 +3,8 @@ import { extname, resolve, sep } from "node:path";
 const root = resolve("dist");
 const mime = {
   ".html": "text/html; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".png": "image/png",
   ".js": "text/javascript",
   ".css": "text/css",
   ".svg": "image/svg+xml",

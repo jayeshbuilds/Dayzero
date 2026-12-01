@@ -16,12 +16,28 @@ function databaseFile() {
     return mount !== "/" && file.startsWith(mount + "/");
   });
   if (!persistent)
-    throw new Error("Mount the Dayzero persistent disk at the configured database directory before starting Render.");
+    return null;
   return file;
 }
 
 export function createApi(file = databaseFile()) {
   const hosted=process.env.DAYZERO_PUBLIC==="1" || process.env.RENDER==="true";
+  if (file === null) {
+    console.warn("Account storage is unavailable. Serving browser-saved planners.");
+    return {
+      close() {},
+      handle(req, res, next) {
+        const path = req.url?.split("?")[0];
+        if (!path?.startsWith("/api/")) return next();
+        const device = req.method === "GET" && path === "/api/workspace";
+        res.writeHead(device ? 200 : 503, {
+          "Content-Type": "application/json", "Cache-Control": "no-store",
+        });
+        res.end(JSON.stringify(device ? { deviceOnly: true, accountsUnavailable: true }
+          : { error: "Account storage is unavailable. Your browser planner is still available." }));
+      },
+    };
+  }
   mkdirSync(dirname(file), { recursive: true });
   const guest = openPlanner(file),
     accounts = openAccounts(file);
@@ -63,6 +79,8 @@ export function createApi(file = databaseFile()) {
       );
       if(hosted){
         if(path.startsWith("/api/phone"))throw new InputError("Use this website on both devices.",404);
+        if (!remote && !account && req.method === "GET" && path === "/api/workspace")
+          return send(200, { deviceOnly: true });
         if(!account&&!["/api/login","/api/register"].includes(path))throw new InputError("Sign in or create your Dayzero account.",401);
       }
       if (remote) {

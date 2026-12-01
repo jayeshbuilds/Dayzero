@@ -2,6 +2,10 @@ import { applyAppearance } from "./appearance";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { beginnerData, legacyData, uid, type Desk, type Action } from "./model";
 
+async function device(action?: unknown, version?: number) {
+  return (await import("./deviceDesk.js")).deviceDesk(action, version);
+}
+
 async function call(
   path: string,
   body?: unknown,
@@ -61,7 +65,20 @@ export function useDesk() {
           "&account=" +
           encodeURIComponent(current.account?.id ?? "guest")
         : "";
-      let next = await call("workspace" + query);
+      let next = current?.deviceOnly
+        ? await device(undefined, current.version)
+        : await call("workspace" + query).catch(e => {
+            if (e.status === 401 && e.message === "Sign in or create your Dayzero account.")
+              return device();
+            throw e;
+          });
+      if (!current?.deviceOnly && next.deviceOnly && !next.initialized) {
+        const unavailable = next.accountsUnavailable;
+        next = await device();
+        next.accountsUnavailable = unavailable;
+      } else if (current?.deviceOnly) {
+        next.accountsUnavailable = current.accountsUnavailable;
+      }
       if (next.unchanged) {
         setError("");
         return;
@@ -121,11 +138,12 @@ export function useDesk() {
     try {
       let next;
       try {
-        next = await call("change", body);
+        next = state.current?.deviceOnly ? await device(body) : await call("change", body);
       } catch (e) {
         if (!(e instanceof TypeError)) throw e;
-        next = await call("change", body);
+        next = state.current?.deviceOnly ? await device(body) : await call("change", body);
       }
+      if (state.current?.deviceOnly) next.accountsUnavailable = state.current.accountsUnavailable;
       accept(next);
       channel.current?.postMessage("changed");
       if (message) setToast(message);

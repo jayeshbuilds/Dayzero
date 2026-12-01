@@ -61,7 +61,7 @@ export type Exam = {
 };
 export interface Desk {
   exams: Exam[];
-  remote?: boolean; hosted?:boolean;
+  remote?: boolean; hosted?:boolean; deviceOnly?: boolean; accountsUnavailable?: boolean;
   account: Account | null;
   version: number;
   serverNow: number;

@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 const dayMs = 86400000;
 export function validDay(value) {
   return (
@@ -78,7 +77,7 @@ export function planExam(exam, previous, today, now) {
       old = byTopic.get(topic);
     scheduled.push({
       ...old,
-      id: old?.id ?? randomUUID(),
+      id: old?.id ?? crypto.randomUUID(),
       title: topic,
       category: "college",
       priority: old?.priority ?? "medium",

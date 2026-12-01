@@ -347,7 +347,8 @@ function Shell() {
             <Settings2 size={18} />
             Settings
           </NavLink>
-          <AccountControl account={desk.account} />
+          {desk.deviceOnly && <small>Saved in this browser</small>}
+          {!desk.accountsUnavailable && <AccountControl account={desk.account} />}
           <div className="local-status">
             <span />
             {desk.account ? "Personal workspace" : "Guest workspace"}
