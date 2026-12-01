@@ -248,7 +248,7 @@ function Shell() {
   if (!desk)
     return (
       <main className="loading">
-        <img src="/dayzero.svg" alt="" width="44" />
+        <img src="/kvs-logo.png" alt="" width="44" />
         <h1>Dayzero</h1>
         <p>{error || "Opening your study desk…"}</p>
         {needsLogin && <AccountControl account={null} loginOnly={error==="Sign in to the linked Mac account."} />}
@@ -310,7 +310,7 @@ function Shell() {
       >
         <div className="brand-line">
           <Link to="/" className="brand">
-            <img src="/dayzero.svg" width="37" height="37" alt="" />
+            <img src="/kvs-logo.png" width="37" height="37" alt="" />
             <span>Dayzero</span>
           </Link>
           <button

@@ -2487,10 +2487,6 @@ textarea::placeholder {
   box-shadow: inset 2px 0 var(--accent);
   background: linear-gradient(105deg, #26311a, #11170f);
 }
-:root[data-theme="eclipse"] .brand img {
-  filter: grayscale(1);
-  background: #202322;
-}
 :root[data-theme="eclipse"] .goal-card {
   background: linear-gradient(120deg, #13190d, #090b0c);
 }
