@@ -50,3 +50,32 @@ test("email sign-in survives restart, rotates sessions and revokes logout", asyn
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("active sessions renew across the original expiry while idle sessions expire", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "dayzero-renew-"));
+  const accounts = openAccounts(join(dir, "desk"));
+  const day = 86400000;
+  const start = Date.now();
+  const clock = t.mock.method(Date, "now", () => start);
+  const req = { headers: {}, socket: { remoteAddress: "test" } };
+  let header;
+  const res = { setHeader(_, value) { header = value; } };
+  try {
+    await accounts.action("register", req, res, { email: "study@example.test", password: "long study password" }, true);
+    req.headers.cookie = header.split(";")[0];
+    header = undefined;
+    assert.ok(accounts.current(req, res, true));
+    assert.equal(header, undefined);
+    clock.mock.mockImplementation(() => start + 25 * day);
+    assert.ok(accounts.current(req, res, true));
+    assert.equal(header.split(";")[0], req.headers.cookie);
+    assert.match(header, /Max-Age=2592000; Secure/);
+    clock.mock.mockImplementation(() => start + 31 * day);
+    assert.ok(accounts.current(req));
+    clock.mock.mockImplementation(() => start + 56 * day);
+    assert.equal(accounts.current(req), null);
+  } finally {
+    accounts.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

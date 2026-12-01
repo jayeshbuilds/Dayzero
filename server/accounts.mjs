@@ -26,14 +26,24 @@ export function openAccounts(file) {
   const cookieValue = (s, ttl) =>
     cookie + "=" + s + "; HttpOnly; SameSite=Strict; Path=/api; Max-Age=" + ttl;
   const attempts = new Map();
-  function current(req) {
-    return (
-      db
+  function current(req, res, secure = false) {
+    const secret = token(req);
+    if (!secret) return null;
+    const now = Date.now();
+    const row = db
         .prepare(
-          "SELECT id,email FROM accounts JOIN logins ON user=id WHERE token=? AND expires>?",
+          "SELECT id,email,expires FROM accounts JOIN logins ON user=id WHERE token=? AND expires>?",
         )
-        .get(digest(token(req)), Date.now()) || null
-    );
+        .get(digest(secret), now);
+    if (!row) return null;
+    // Refresh at most once a day while the desk is in use.
+    if (res && row.expires <= now + (lifetime - 86400) * 1000) {
+      db.prepare("UPDATE logins SET expires=? WHERE token=?").run(
+        now + lifetime * 1000, digest(secret),
+      );
+      res.setHeader("Set-Cookie", cookieValue(secret, lifetime) + (secure ? "; Secure" : ""));
+    }
+    return { id: row.id, email: row.email };
   }
   async function action(path, req, res, body, secure = false) {
     if (path === "logout") {

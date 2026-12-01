@@ -1,12 +1,26 @@
 import { createPhoneLink } from "./phone.mjs";
 import { openAccounts } from "./accounts.mjs";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { openPlanner, InputError } from "./database.mjs";
 
-export function createApi(
-  file = process.env.DAYZERO_DB || resolve("data/dayzero.sqlite"),
-) {
+function databaseFile() {
+  if (process.env.RENDER !== "true")
+    return process.env.DAYZERO_DB || resolve("data/dayzero.sqlite");
+  const file = resolve(process.env.DAYZERO_DB || "/var/data/dayzero.sqlite");
+  const mounts = readFileSync("/proc/self/mountinfo", "utf8").trim().split("\n");
+  const persistent = mounts.some((line) => {
+    const mount = line.split(" ")[4].replace(/\\([0-7]{3})/g, (_, octal) =>
+      String.fromCharCode(parseInt(octal, 8)),
+    );
+    return mount !== "/" && file.startsWith(mount + "/");
+  });
+  if (!persistent)
+    throw new Error("Mount the Dayzero persistent disk at the configured database directory before starting Render.");
+  return file;
+}
+
+export function createApi(file = databaseFile()) {
   const hosted=process.env.DAYZERO_PUBLIC==="1" || process.env.RENDER==="true";
   mkdirSync(dirname(file), { recursive: true });
   const guest = openPlanner(file),
@@ -43,7 +57,10 @@ export function createApi(
           : new URL(req.headers.origin).host !== req.headers.host)
       )
         throw new InputError("Invalid request origin.", 403);
-      const account = accounts.current(req);
+      const account = accounts.current(req,
+        req.method === "GET" && path === "/api/workspace" ? res : undefined,
+        hosted || !!remote,
+      );
       if(hosted){
         if(path.startsWith("/api/phone"))throw new InputError("Use this website on both devices.",404);
         if(!account&&!["/api/login","/api/register"].includes(path))throw new InputError("Sign in or create your Dayzero account.",401);
